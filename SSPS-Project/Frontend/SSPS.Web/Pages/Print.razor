@@ -1,0 +1,427 @@
+@page "/print"
+@using SSPS.Web.Models
+@using System.Net.Http.Headers
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IConfigService ConfigService
+@inject IAuthService AuthService
+
+<PageTitle>In Tài Liệu - SIU Smart Printing</PageTitle>
+
+<div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+    <div class="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-primary-500/10 rounded-full blur-[100px] animate-float"></div>
+    <div class="absolute bottom-[-10%] left-[-5%] w-[400px] h-[400px] bg-secondary-500/10 rounded-full blur-[100px] animate-float" style="animation-delay: 1.5s"></div>
+</div>
+
+<div class="container max-w-6xl animate-fade-in py-8">
+    <div class="mb-8 text-center lg:text-left">
+        <h1 class="page-title text-4xl mb-2">In Tài Liệu <span class="text-3xl">🖨️</span></h1>
+        <p class="text-gray-500 text-lg">Tải lên tài liệu và cấu hình thông số in ấn của bạn.</p>
+    </div>
+
+    @if (errorMsg != null)
+    {
+        <div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl shadow-sm mb-6 flex items-start animate-fade-in">
+            <span class="mr-3 text-xl">⚠️</span>
+            <span>@errorMsg</span>
+        </div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <div class="lg:col-span-8 space-y-8">
+            
+            
+            <section class="card glass relative overflow-hidden transition-all duration-300 hover:shadow-lg">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-primary-600 to-secondary-500"></div>
+                <div class="p-1">
+                    <h2 class="text-xl font-bold mb-6 flex items-center text-gray-800">
+                        <span class="bg-primary-100 text-primary-600 w-10 h-10 rounded-full flex items-center justify-center mr-4 text-base shadow-sm">1</span>
+                        Upload Tài Liệu
+                    </h2>
+                    
+                    <div class="flex items-center justify-center w-full">
+                        <label for="dropzone-file" class="relative flex flex-col items-center justify-center w-full h-72 border-2 border-dashed border-gray-300 rounded-2xl cursor-pointer bg-gray-50/50 hover:bg-white hover:border-primary-500 hover:shadow-lg transition-all duration-300 group overflow-hidden">
+                            
+                            <div class="absolute inset-0 bg-gradient-to-br from-primary-50/0 to-primary-50/0 group-hover:from-primary-50/50 group-hover:to-secondary-50/50 transition-all duration-500"></div>
+                            
+                            <div class="relative z-10 flex flex-col items-center justify-center pt-5 pb-6">
+                                <div class="mb-4 p-5 bg-white rounded-full shadow-md group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 border border-gray-100">
+                                    <svg class="w-12 h-12 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                                </div>
+                                <p class="mb-2 text-lg text-gray-600 font-medium"><span class="text-gradient-primary font-bold">Click để chọn file</span> hoặc kéo thả</p>
+                                <p class="text-sm text-gray-400">Hỗ trợ: @allowedTypesDisplay (Max 10MB)</p>
+                            </div>
+                            <InputFile OnChange="@HandleFileSelected" id="dropzone-file" class="hidden" accept="@allowedTypesDisplay" />
+                        </label>
+                    </div>
+
+                    @if (selectedFile != null)
+                    {
+                        <div class="mt-6 p-4 bg-white border border-primary-100 rounded-xl shadow-sm flex items-center justify-between animate-fade-in ring-1 ring-primary-50">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-primary-50 rounded-lg flex items-center justify-center mr-4 text-2xl shadow-sm">
+                                    📄
+                                </div>
+                                <div>
+                                    <p class="font-bold text-gray-800 text-lg">@selectedFile.Name</p>
+                                    <p class="text-sm text-gray-500">@((selectedFile.Size / 1024)) KB</p>
+                                </div>
+                            </div>
+                            @if (isUploading)
+                            {
+                                <div class="flex items-center text-primary-600 text-sm font-medium bg-primary-50 px-3 py-1.5 rounded-full">
+                                    <div class="loading-spinner w-4 h-4 border-2 border-primary-500 mr-2 !mb-0" style="border-right-color: transparent"></div> 
+                                    Đang xử lý...
+                                </div>
+                            }
+                            else if (uploadResult != null)
+                            {
+                                <div class="text-right bg-green-50 px-4 py-2 rounded-lg border border-green-100">
+                                    <div class="flex items-center text-green-700 font-bold mb-0.5">
+                                        <span class="mr-1">✓</span> Đã tải lên
+                                    </div>
+                                    <p class="text-xs text-green-600 font-medium">@uploadResult.PageCount trang</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+
+            
+            @if (uploadResult != null)
+            {
+                <section class="card glass relative overflow-hidden animate-fade-in">
+                    <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-secondary-500 to-primary-600"></div>
+                    <div class="p-1">
+                        <h2 class="text-xl font-bold mb-6 flex items-center text-gray-800">
+                            <span class="bg-secondary-100 text-secondary-600 w-10 h-10 rounded-full flex items-center justify-center mr-4 text-base shadow-sm">2</span>
+                            Cấu hình in ấn
+                        </h2>
+
+                        <div class="mb-8">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                                <label class="form-label mb-0 text-lg">Chọn máy in <span class="text-red-500">*</span></label>
+                                <div class="relative w-full md:w-64">
+                                    <input type="text" @bind="searchTerm" @bind:event="oninput" placeholder="Tìm tên máy, vị trí..." 
+                                           class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-200 focus:border-primary-500 outline-none transition-all text-sm">
+                                    <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[400px] overflow-y-auto p-1">
+                                @foreach (var p in FilteredPrinters)
+                                {
+                                    <div @onclick="() => printConfig.PrinterId = p.Id" 
+                                         class="cursor-pointer relative overflow-hidden border rounded-xl p-4 transition-all duration-200 group @(printConfig.PrinterId == p.Id ? "border-primary-500 bg-primary-50/50 shadow-md ring-1 ring-primary-500" : "border-gray-200 bg-white hover:border-primary-300 hover:shadow")">
+                                        
+                                        @if(printConfig.PrinterId == p.Id) {
+                                            <div class="absolute top-0 right-0 p-1.5 bg-primary-500 text-white rounded-bl-xl shadow-sm z-10">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                            </div>
+                                        }
+
+                                        <div class="flex items-start gap-4 sticky z-0">
+                                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center text-2xl shadow-inner">
+                                                🖨️
+                                            </div>
+                                            <div class="flex-1">
+                                                <div class="flex justify-between items-start">
+                                                    <p class="font-bold text-gray-800 text-base group-hover:text-primary-600 transition-colors">@p.Brand @p.Model</p>
+                                                    <div class="flex gap-1">
+                                                        @if(p.SupportsA3) { <span class="text-[10px] bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded font-bold">A3</span> }
+                                                        @if(p.SupportsColor) { <span class="text-[10px] bg-purple-100 text-purple-600 px-1.5 py-0.5 rounded font-bold">COLOR</span> }
+                                                    </div>
+                                                </div>
+                                                <p class="text-sm text-gray-500 mb-2">📍 @p.Location</p>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="flex h-2 w-2 relative">
+                                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                                        <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                                                    </span>
+                                                    <span class="text-xs font-medium text-green-600">Đang hoạt động</span>
+                                                    <span class="mx-2 text-gray-300">•</span>
+                                                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full @(p.QueueCount > 5 ? "bg-red-100 text-red-600" : p.QueueCount > 0 ? "bg-amber-100 text-amber-600" : "bg-blue-100 text-blue-600")">
+                                                        @(p.QueueCount > 0 ? $"{p.QueueCount} người đang chờ" : "Sẵn sàng")
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                            <div class="bg-gray-50 p-5 rounded-xl border border-gray-100">
+                                <label class="form-label text-gray-700 mb-2">Khổ giấy</label>
+                                <div class="relative">
+                                    <select @bind="printConfig.PaperSize" class="form-select appearance-none bg-white py-3 pl-4 pr-10 rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-all cursor-pointer @(IsA3Violation() ? "border-red-500 ring-1 ring-red-500" : "")">
+                                        <option value="A4">📄 A4 (Tiêu chuẩn)</option>
+                                        <option value="A3">📑 A3 (Kích thước lớn)</option>
+                                    </select>
+                                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    </div>
+                                </div>
+                                @if (IsA3Violation())
+                                {
+                                    <p class="text-xs text-red-500 mt-2 font-medium">⚠️ Máy in đã chọn không hỗ trợ khổ A3</p>
+                                }
+                                else
+                                {
+                                    <p class="text-xs text-gray-400 mt-2 ml-1">A3 sẽ tính phí gấp đôi trang A4</p>
+                                }
+                            </div>
+
+                            <div class="bg-gray-50 p-5 rounded-xl border border-gray-100">
+                                <label class="form-label text-gray-700 mb-2">Số bản sao</label>
+                                <div class="flex items-center">
+                                    <button type="button" @onclick="() => { if(printConfig.Copies > 1) printConfig.Copies--; }" class="w-12 h-11 rounded-l-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-600 font-bold text-lg transition-colors">-</button>
+                                    <input type="number" @bind="printConfig.Copies" min="1" max="100" class="w-full h-11 border-y border-gray-300 text-center focus:outline-none font-bold text-lg text-primary-600" readonly>
+                                    <button type="button" @onclick="() => { if(printConfig.Copies < 100) printConfig.Copies++; }" class="w-12 h-11 rounded-r-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-600 font-bold text-lg transition-colors">+</button>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-2 ml-1">Số lượng bản in cho tài liệu này</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <label class="flex items-center p-4 border border-gray-200 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors bg-white shadow-sm">
+                                <input type="checkbox" @bind="printConfig.Duplex" class="w-5 h-5 text-primary-600 rounded border-gray-300 focus:ring-primary-500 mr-4">
+                                <div>
+                                    <span class="font-bold text-gray-800 block">In 2 mặt (Duplex)</span>
+                                    <span class="text-sm text-gray-500 block">Tiết kiệm 50% giấy in</span>
+                                </div>
+                            </label>
+
+                            <div class="relative">
+                                <label class="absolute -top-2.5 left-4 bg-white px-1 text-sm font-medium text-gray-500">Trang cần in</label>
+                                <input type="text" @bind="printConfig.PagesToPrint" placeholder="Để trống để in tất cả" class="form-control h-12 rounded-xl border-gray-300 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 placeholder-gray-400">
+                                <p class="text-xs text-gray-400 mt-1.5 ml-1">Ví dụ: 1, 3-5, 10 (Mặc định in toàn bộ)</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            }
+        </div>
+
+        
+        <div class="lg:col-span-4">
+            <div class="sticky top-24 space-y-6">
+                
+                 <div class="card glass-dark p-6 rounded-2xl shadow-lg transform transition-transform hover:scale-[1.01]">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-gray-300 text-sm font-medium">Số dư hiện tại</p>
+                            <h3 class="text-3xl font-bold text-white mt-1">@pageBalance <span class="text-lg font-normal text-gray-400">trang</span></h3>
+                        </div>
+                        <div class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center backdrop-blur-md">
+                            💳
+                        </div>
+                    </div>
+                    <div class="w-full bg-white/10 rounded-full h-1.5 mb-2">
+                        <div class="bg-gradient-to-r from-success-500 to-primary-500 h-1.5 rounded-full" style="width: 75%"></div>
+                    </div>
+                    <p class="text-xs text-gray-400">Được cấp mới vào 01/01/2025</p>
+                </div>
+
+                @if (uploadResult != null)
+                {
+                    <div class="card bg-white/90 backdrop-blur border border-white/50 shadow-xl rounded-2xl animate-fade-in ring-1 ring-gray-100">
+                        <div class="p-6">
+                            <h3 class="text-lg font-bold text-gray-900 mb-6 flex items-center">
+                                <span class="w-1 h-6 bg-primary-500 rounded-full mr-3"></span>
+                                Tổng quan in ấn
+                            </h3>
+                            
+                            <div class="space-y-4 mb-8">
+                                <div class="flex justify-between items-center text-sm group">
+                                    <span class="text-gray-500 group-hover:text-gray-700 transition-colors">Số trang gốc</span>
+                                    <span class="font-bold text-gray-800 bg-gray-100 px-2 py-1 rounded">@uploadResult.PageCount</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm group">
+                                    <span class="text-gray-500 group-hover:text-gray-700 transition-colors">Khổ giấy</span>
+                                    <span class="font-medium text-gray-800">@printConfig.PaperSize</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm border-b border-dashed border-gray-200 pb-2">
+                                    <span class="text-gray-500">Hệ số & Bản sao</span>
+                                    <div class="flex gap-2">
+                                        <span class="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded font-medium">x@(printConfig.PaperSize == "A3" ? 2 : 1) Size</span>
+                                        <span class="text-xs bg-purple-50 text-purple-600 px-2 py-1 rounded font-medium">x@printConfig.Copies Bản</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex justify-between items-end pt-2">
+                                    <span class="text-gray-900 font-bold text-lg">Tổng cộng:</span>
+                                    <div class="text-right">
+                                        <span class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-secondary-600">@CalculateTotalPages()</span>
+                                        <span class="text-gray-500 text-sm font-medium ml-1">trang</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button @onclick="SubmitPrintJob" disabled="@(printConfig.PrinterId == Guid.Empty || IsA3Violation())" 
+                                    class="w-full btn btn-primary btn-lg justify-center shadow-lg shadow-primary-500/30 hover:shadow-primary-500/50 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all duration-300 transform active:scale-[0.98]">
+                                <span class="mr-2 text-xl">🖨️</span> Xác nhận In Ngay
+                            </button>
+                            
+                             @if (printConfig.PrinterId == Guid.Empty)
+                            {
+                                <div class="mt-3 flex items-center justify-center gap-2 text-xs text-amber-600 bg-amber-50 py-2 rounded-lg border border-amber-100">
+                                    <span>👉</span> Vui lòng chọn máy in để tiếp tục
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                     <div class="card bg-gray-50/50 border-dashed border-2 border-gray-200 text-center py-10 rounded-2xl">
+                        <div class="text-5xl mb-4 grayscale opacity-50">👋</div>
+                        <p class="text-gray-500 font-medium">Hãy upload tài liệu để bắt đầu.</p>
+                        <p class="text-xs text-gray-400 mt-1">Chúng tôi sẽ tính toán số trang cho bạn.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .animate-fade-in { animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .loading-spinner {
+        animation: spin 1s linear infinite;
+    }
+</style>
+
+@code {
+    private int pageBalance = 0;
+    private IBrowserFile? selectedFile;
+    private UploadResult? uploadResult;
+    private bool isUploading = false;
+    private string? errorMsg;
+    private List<PrinterDto> printers = new();
+    private string searchTerm = "";
+    private string allowedTypesDisplay = ".pdf, .doc, .docx"; 
+    private List<string> allowedExtensions = new() { ".pdf", ".doc", ".docx" };
+    
+    private PrintJobRequest printConfig = new() { PaperSize = "A4", Copies = 1, Duplex = false };
+
+    private List<PrinterDto> FilteredPrinters => printers
+        .Where(p => string.IsNullOrWhiteSpace(searchTerm) || 
+                   p.Brand.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) || 
+                   p.Model.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) || 
+                   p.Location.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    private bool IsA3Violation()
+    {
+        if (printConfig.PaperSize != "A3") return false;
+        var selectedPrinter = printers.FirstOrDefault(p => p.Id == printConfig.PrinterId);
+        return selectedPrinter != null && !selectedPrinter.SupportsA3;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+
+            var userResponse = await AuthService.GetCurrentUserAsync();
+            if (userResponse.Success && userResponse.Data != null)
+            {
+                pageBalance = userResponse.Data.PageBalance;
+            }
+
+            var printerResponse = await Http.GetFromJsonAsync<ApiResponse<List<PrinterDto>>>("api/student/printers");
+            if (printerResponse?.Success == true && printerResponse.Data != null)
+            {
+                printers = printerResponse.Data.Where(p => p.Status == "Enabled").ToList();
+            }
+
+            
+        }
+        catch (Exception ex)
+        {
+            errorMsg = "Không thể tải dữ liệu: " + ex.Message;
+        }
+    }
+
+    private async Task HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+        isUploading = true;
+        errorMsg = null;
+        uploadResult = null; 
+
+        try
+        {
+
+            using var content = new MultipartFormDataContent();
+            var fileContent = new StreamContent(selectedFile.OpenReadStream(10 * 1024 * 1024)); 
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(selectedFile.ContentType);
+            content.Add(fileContent, "file", selectedFile.Name);
+
+            var response = await Http.PostAsync("api/student/print/upload", content);
+            var result = await response.Content.ReadFromJsonAsync<ApiResponse<UploadResult>>();
+
+            if (result != null && result.Success && result.Data != null)
+            {
+                uploadResult = result.Data;
+                printConfig.FileName = uploadResult.FileName;
+                printConfig.FilePath = uploadResult.FilePath;
+                printConfig.PageCount = uploadResult.PageCount;
+            }
+            else
+            {
+                errorMsg = result?.Message ?? "Upload thất bại";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMsg = "Lỗi khi upload: " + ex.Message;
+        }
+        finally
+        {
+            isUploading = false;
+        }
+    }
+
+    private int CalculateTotalPages()
+    {
+        if (uploadResult == null) return 0;
+        int pages = uploadResult.PageCount;
+        int multiplier = printConfig.PaperSize == "A3" ? 2 : 1;
+        return pages * multiplier * printConfig.Copies; 
+    }
+
+    private async Task SubmitPrintJob()
+    {
+        if (printConfig.PrinterId == Guid.Empty) return;
+
+        try
+        {
+            printConfig.PageCount = CalculateTotalPages(); 
+            var response = await Http.PostAsJsonAsync("api/student/print/submit", printConfig);
+            var result = await response.Content.ReadFromJsonAsync<ApiResponse<PrintJobDto>>();
+
+            if (result != null && result.Success)
+            {
+
+                await AuthService.GetCurrentUserAsync(true);
+                Navigation.NavigateTo("/history");
+            }
+            else
+            {
+                errorMsg = result?.Message ?? "Không thể gửi yêu cầu in";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMsg = "Lỗi hệ thống: " + ex.Message;
+        }
+    }
+}

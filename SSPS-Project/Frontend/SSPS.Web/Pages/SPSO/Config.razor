@@ -1,0 +1,100 @@
+@page "/spso/config"
+@using SSPS.Web.Models
+@using SSPS.Web.Services
+@inject IConfigService ConfigService
+
+<div class="container mx-auto p-4 max-w-3xl">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800">Cấu hình Hệ thống</h1>
+
+    @if (isLoading)
+    {
+        <div>Loading...</div>
+    }
+    else
+    {
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="p-4 border-b bg-gray-50">
+                <h2 class="font-semibold text-gray-700">Thông số cấp phát & Giá cả</h2>
+            </div>
+            <div class="p-6 space-y-6">
+                @foreach (var config in configs)
+                {
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center border-b pb-4 last:border-0 last:pb-0">
+                        <div class="md:col-span-1">
+                            <label class="block text-sm font-medium text-gray-700">@GetConfigLabel(config.ConfigKey)</label>
+                            <p class="text-xs text-gray-500">@config.Description</p>
+                        </div>
+                        <div class="md:col-span-2 flex space-x-2">
+                            <input @bind="config.ConfigValue" class="flex-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                            <button @onclick="() => SaveConfig(config)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm">
+                                Lưu
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+        
+        <div class="mt-4 text-sm text-gray-500">
+            * Thay đổi sẽ có hiệu lực ngay lập tức.
+        </div>
+    }
+</div>
+
+@code {
+    private List<SystemConfigDto> configs = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadConfigs();
+    }
+
+    private async Task LoadConfigs()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await ConfigService.GetAllConfigsAsync();
+            if (response.Success && response.Data != null)
+            {
+                configs = response.Data;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading configs: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetConfigLabel(string key) => key switch
+    {
+        "DefaultPagesPerSemester" => "Số trang mặc định / kỳ",
+        "PricePerPage" => "Giá mỗi trang (VNĐ)",
+        "AllowedFileTypes" => "Loại file cho phép",
+        "MaxFileSizeMB" => "Dung lượng file tối đa (MB)",
+        "Semesters" => "Danh sách học kỳ",
+        _ => key
+    };
+
+    private async Task SaveConfig(SystemConfigDto config)
+    {
+        try
+        {
+            var result = await ConfigService.UpdateConfigAsync(config.ConfigKey, config.ConfigValue);
+            if (result.Success)
+            {
+
+                Console.WriteLine("Config saved!");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving config: {ex.Message}");
+        }
+    }
+}

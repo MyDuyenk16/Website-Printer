@@ -1,0 +1,166 @@
+@page "/spso/transactions"
+@using SSPS.Web.Models
+@using SSPS.Web.Services
+@inject IPageService PageService
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "SPSO")]
+
+<div class="container mx-auto p-4 max-w-6xl">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-blue-800">Quản Lý Giao Dịch</h1>
+        <div class="flex gap-2">
+            <select @onchange="FilterByStatus" class="border rounded-md px-3 py-2 bg-white text-sm focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Tất cả trạng thái</option>
+                <option value="Pending">Đang chờ</option>
+                <option value="Completed">Thành công</option>
+                <option value="Failed">Thất bại</option>
+            </select>
+            <button @onclick="() => LoadTransactions(1)" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-md hover:bg-blue-200 transition flex items-center">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                Làm mới
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="bg-white rounded-lg shadow-md p-12 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p class="mt-4 text-gray-500">Đang tải danh sách giao dịch...</p>
+        </div>
+    }
+    else if (transactions == null || !transactions.Items.Any())
+    {
+        <div class="bg-white rounded-lg shadow-md p-12 text-center text-gray-500">
+            <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <p>Không tìm thấy giao dịch nào.</p>
+        </div>
+    }
+    else
+    {
+        <div class="bg-white shadow-md rounded-lg overflow-hidden border border-gray-200">
+            <table class="w-full text-left text-sm text-gray-600">
+                <thead class="bg-gray-50 text-gray-700 uppercase font-semibold border-b">
+                    <tr>
+                        <th class="px-6 py-4">Sinh viên</th>
+                        <th class="px-6 py-4">Số trang</th>
+                        <th class="px-6 py-4">Số tiền</th>
+                        <th class="px-6 py-4">Ngày yêu cầu</th>
+                        <th class="px-6 py-4">Trạng thái</th>
+                        <th class="px-6 py-4 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @foreach (var p in transactions.Items)
+                    {
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4">
+                                <div class="font-bold text-gray-900">@p.StudentName</div>
+                                <div class="text-xs text-gray-500">@p.StudentId</div>
+                            </td>
+                            <td class="px-6 py-4 font-semibold text-blue-700">+@p.PageCount</td>
+                            <td class="px-6 py-4 font-bold text-gray-800">@string.Format("{0:N0}đ", p.TotalPrice)</td>
+                            <td class="px-6 py-4">@p.PurchasedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 rounded-full text-xs font-bold
+                                    @(p.Status == "Completed" ? "bg-green-100 text-green-800" : 
+                                      p.Status == "Pending" ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800")">
+                                    @p.Status
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-right">
+                                @if (string.Equals(p.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <div class="flex justify-end gap-3">
+                                        <button @onclick="() => ProcessPurchase(p.Id, true)" 
+                                                class="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-5 py-2.5 rounded-xl text-sm font-black shadow-lg hover:shadow-green-200/50 transform hover:scale-105 transition-all active:scale-95 border-2 border-green-400">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7"></path></svg>
+                                            DUYỆT NGAY
+                                        </button>
+                                        <button @onclick="() => ProcessPurchase(p.Id, false)" 
+                                                class="flex items-center gap-2 bg-white hover:bg-rose-50 text-rose-600 border-2 border-rose-200 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all active:scale-95">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                            Từ chối
+                                        </button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="inline-flex items-center gap-1 text-xs font-medium text-gray-400 bg-gray-100 px-2 py-1 rounded">
+                                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                                        Đã xử lý
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            
+            <div class="p-6 border-t flex justify-between items-center bg-gray-50/50">
+                <span class="text-sm text-gray-500 font-medium italic">Hiển thị bản ghi từ giao dịch nạp tiền</span>
+                <div class="flex gap-2">
+                    <button @onclick="() => LoadTransactions(transactions.Page - 1)" 
+                            disabled="@(!transactions.HasPreviousPage)" 
+                            class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 font-bold hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                        &larr; Trước
+                    </button>
+                    <button @onclick="() => LoadTransactions(transactions.Page + 1)" 
+                            disabled="@(!transactions.HasNextPage)" 
+                            class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 font-bold hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+                        Sau &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private PagedResult<PagePurchaseDto>? transactions;
+    private bool isLoading = true;
+    private string? currentStatus = "Pending";
+    private int pageSize = 15;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTransactions(1);
+    }
+
+    private async Task LoadTransactions(int page)
+    {
+        isLoading = true;
+        try
+        {
+            var response = await PageService.GetAllPurchasesAsync(currentStatus, page, pageSize);
+            if (response.Success)
+            {
+                transactions = response.Data;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task FilterByStatus(ChangeEventArgs e)
+    {
+        currentStatus = e.Value?.ToString();
+        if (string.IsNullOrEmpty(currentStatus)) currentStatus = null;
+        await LoadTransactions(1);
+    }
+
+    private async Task ProcessPurchase(Guid id, bool approved)
+    {
+        var result = await PageService.ProcessPurchaseRequestAsync(id, approved);
+        if (result.Success)
+        {
+            await LoadTransactions(transactions?.Page ?? 1);
+        }
+    }
+}

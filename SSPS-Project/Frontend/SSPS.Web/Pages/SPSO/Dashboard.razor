@@ -1,0 +1,187 @@
+@page "/spso"
+@page "/spso/dashboard"
+@using SSPS.Web.Models
+@using SSPS.Web.Services
+@inject IReportService ReportService
+@inject IPrinterManagementService PrinterService
+
+<div class="container animate-fade-in">
+    <div class="page-header">
+        <h1 class="page-title">SPSO Dashboard</h1>
+        <p class="text-gray-500 mt-1">Tổng quan hoạt động hệ thống in ấn.</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="loading-container">
+            <div class="loading-spinner"></div>
+            <p class="text-gray-500 mt-2">Đang tải dữ liệu...</p>
+        </div>
+    }
+    else
+    {
+        
+        <div class="stats-grid">
+            <div class="card stat-card">
+                <div class="stat-icon" style="color: var(--primary-600); background: var(--primary-50)">🖨️</div>
+                <div class="stat-content">
+                    <div class="stat-label">Tổng lượt in (Tháng)</div>
+                    <div class="stat-value text-primary-600">@stats.TotalJobsMonth</div>
+                </div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-icon" style="color: var(--success-500); background: #ecfdf5">📄</div>
+                <div class="stat-content">
+                    <div class="stat-label">Trang đã in (Tháng)</div>
+                    <div class="stat-value text-gray-900">@stats.TotalPagesMonth</div>
+                </div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="stat-icon" style="color: var(--warning-500); background: #fffbeb">💰</div>
+                <div class="stat-content">
+                    <div class="stat-label">Doanh thu (Tháng)</div>
+                    <div class="stat-value">@string.Format("{0:N0}đ", stats.EstimatedRevenue)</div>
+                    <div class="text-xs @(stats.EstimatedRevenue >= stats.PreviousMonthRevenue ? "text-green-600" : "text-red-600") mt-1 font-medium">
+                        @(stats.EstimatedRevenue >= stats.PreviousMonthRevenue ? "↑" : "↓") 
+                        @string.Format("{0:N0}đ", Math.Abs(stats.EstimatedRevenue - stats.PreviousMonthRevenue)) so với tháng trước
+                    </div>
+                </div>
+            </div>
+
+            <div class="card stat-card border-l-4 border-l-indigo-500">
+                <div class="stat-icon" style="color: #6366f1; background: #eef2ff">🏛️</div>
+                <div class="stat-content">
+                    <div class="stat-label">Doanh thu (Năm @DateTime.Now.Year)</div>
+                    <div class="stat-value text-indigo-600">@string.Format("{0:N0}đ", stats.TotalRevenueYear)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+            
+            <div class="card p-6 shadow-sm border border-gray-100 bg-white rounded-2xl">
+                <h3 class="text-lg font-bold text-gray-800 mb-6 flex items-center">
+                    <span class="w-1.5 h-6 bg-warning-500 rounded-full mr-3"></span>
+                    Phân bổ doanh thu theo phương thức
+                </h3>
+                <div class="space-y-4">
+                    @if (stats.RevenueByMethod != null && stats.RevenueByMethod.Any())
+                    {
+                        @foreach (var method in stats.RevenueByMethod)
+                        {
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 rounded-lg bg-white shadow-sm flex items-center justify-center mr-3 text-lg">
+                                        @(method.Key == "SIUPay" ? "💳" : method.Key == "BKPay" ? "🏦" : "💰")
+                                    </div>
+                                    <span class="font-bold text-gray-700">@method.Key</span>
+                                </div>
+                                <span class="font-extrabold text-gray-900">@string.Format("{0:N0}đ", method.Value)</span>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-center text-gray-400 py-4 italic">Chưa có giao dịch nào trong tháng này</p>
+                    }
+                </div>
+            </div>
+
+            
+            <div class="card p-6 shadow-sm border border-gray-100 bg-white rounded-2xl">
+                <h3 class="text-lg font-bold text-gray-800 mb-6 flex items-center">
+                    <span class="w-1.5 h-6 bg-primary-500 rounded-full mr-3"></span>
+                    Thống kê sử dụng & Máy in
+                </h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-primary-50/50 p-4 rounded-xl border border-primary-100">
+                        <p class="text-primary-600 text-xs font-bold uppercase tracking-wider mb-1">Giá trị in ấn</p>
+                        <p class="text-2xl font-black text-primary-700">@string.Format("{0:N0}đ", stats.PrintingValue)</p>
+                        <p class="text-[10px] text-primary-400 mt-1">Dựa trên số trang thực tế đã in</p>
+                    </div>
+                    <div class="bg-purple-50/50 p-4 rounded-xl border border-purple-100">
+                        <p class="text-purple-600 text-xs font-bold uppercase tracking-wider mb-1">Máy in hoạt động</p>
+                        <p class="text-2xl font-black text-purple-700">@stats.ActivePrinters / @stats.TotalPrinters</p>
+                        <div class="flex items-center gap-1 mt-1">
+                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                            <span class="text-[10px] text-purple-400">Hệ thống ổn định</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+        <div class="quick-actions">
+            <h2 class="section-title">Quản lý hệ thống</h2>
+            <div class="action-grid">
+                <a href="/spso/printers" class="card action-card">
+                    <div class="action-icon">🖨️</div>
+                    <h3 class="font-bold text-lg mb-1">Máy in</h3>
+                    <p class="text-sm text-gray-500">Thêm, xóa, sửa máy in</p>
+                </a>
+                
+                <a href="/spso/config" class="card action-card">
+                    <div class="action-icon">⚙️</div>
+                    <h3 class="font-bold text-lg mb-1">Cấu hình</h3>
+                    <p class="text-sm text-gray-500">Cài đặt loại file, số trang</p>
+                </a>
+
+                <a href="/spso/reports" class="card action-card">
+                    <div class="action-icon">📊</div>
+                    <h3 class="font-bold text-lg mb-1">Báo cáo</h3>
+                    <p class="text-sm text-gray-500">Xem báo cáo chi tiết</p>
+                </a>
+
+                <a href="/spso/logs" class="card action-card">
+                    <div class="action-icon">📜</div>
+                    <h3 class="font-bold text-lg mb-1">Nhật ký (Logs)</h3>
+                    <p class="text-sm text-gray-500">Tra cứu lịch sử in toàn trường</p>
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .animate-fade-in {
+        animation: fadeIn 0.5s ease-out;
+    }
+    @@keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+@code {
+    private DashboardStatsDto stats = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+    
+    private async Task LoadData()
+    {
+        isLoading = true;
+        try 
+        {
+            var statsResponse = await ReportService.GetDashboardStatsAsync();
+            if (statsResponse.Success && statsResponse.Data != null)
+            {
+                stats = statsResponse.Data;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading dashboard: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

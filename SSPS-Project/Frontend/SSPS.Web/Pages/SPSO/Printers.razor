@@ -1,0 +1,266 @@
+@page "/spso/printers"
+@using SSPS.Web.Models
+@using SSPS.Web.Services
+@inject IPrinterManagementService PrinterService
+@inject IJSRuntime JS
+
+<div class="container mx-auto p-4">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">Quản lý Máy in</h1>
+        <button @onclick="OpenAddModal" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded flex items-center">
+            <span class="mr-1">+</span> Thêm máy in
+        </button>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-8">Loading...</div>
+    }
+    else
+    {
+        <div class="bg-white shadow-md rounded-lg overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hãng/Model</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vị trí</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Khả năng</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trạng thái</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @foreach (var printer in printers)
+                    {
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-xs font-mono text-blue-600 font-bold bg-blue-50 px-1 inline-block rounded">@printer.PrinterCode</div>
+                                <div class="text-sm font-medium text-gray-900 mt-1">@printer.Brand</div>
+                                <div class="text-sm text-gray-500">@printer.Model</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @printer.Location
+                            </td>
+                             <td class="px-6 py-4 text-sm text-gray-500">
+                                <div class="flex gap-2">
+                                    @if(printer.SupportsA3) { <span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-xs font-bold ring-1 ring-blue-100">A3</span> }
+                                    @if(printer.SupportsColor) { <span class="bg-purple-50 text-purple-600 px-2 py-0.5 rounded text-xs font-bold ring-1 ring-purple-100">Color</span> }
+                                    @if(!printer.SupportsA3 && !printer.SupportsColor) { <span class="text-gray-400 italic">A4 Only</span> }
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                    @(printer.Status == "Enabled" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800")">
+                                    @printer.Status
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <button @onclick="() => EditPrinter(printer)" class="text-indigo-600 hover:text-indigo-900 mr-3">Sửa</button>
+                                <button @onclick="() => ToggleStatus(printer)" class="text-yellow-600 hover:text-yellow-900 mr-3">
+                                    @(printer.Status == "Enabled" ? "Disable" : "Enable")
+                                </button>
+                                <button @onclick="() => DeletePrinter(printer)" class="text-red-600 hover:text-red-900">Xóa</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (showModal)
+{
+    <div class="fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" @onclick="CloseModal"></div>
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                        @(isEdit ? "Cập nhật máy in" : "Thêm máy in mới")
+                    </h3>
+                    <div class="mt-4 space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Mã máy in</label>
+                                <input @bind="currentPrinter.PrinterCode" placeholder="vd: P-001" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Hãng</label>
+                                <input @bind="currentPrinter.Brand" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Model</label>
+                            <input @bind="currentPrinter.Model" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Vị trí (Tòa nhà - Phòng)</label>
+                            <input @bind="currentPrinter.Location" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Mô tả</label>
+                            <textarea @bind="currentPrinter.Description" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"></textarea>
+                        </div>
+                        <div class="flex items-center gap-6 p-3 bg-gray-50 rounded-lg">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" @bind="currentPrinter.SupportsA3" class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+                                <span class="ml-2 text-sm font-medium text-gray-700">Hỗ trợ A3</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" @bind="currentPrinter.SupportsColor" class="w-4 h-4 text-purple-600 rounded border-gray-300 focus:ring-purple-500">
+                                <span class="ml-2 text-sm font-medium text-gray-700">Hỗ trợ In màu</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button @onclick="SavePrinter" type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
+                        Lưu
+                    </button>
+                    <button @onclick="CloseModal" type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Hủy
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<PrinterDto> printers = new();
+    private bool isLoading = true;
+    private bool showModal = false;
+    private bool isEdit = false;
+    private PrinterDto currentPrinter = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPrinters();
+    }
+
+    private async Task LoadPrinters()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await PrinterService.GetAllPrintersAsync();
+            if (response.Success && response.Data != null)
+            {
+                printers = response.Data;
+            }
+        }
+        catch (Exception ex)
+        {
+             Console.WriteLine($"Error loading printers: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void OpenAddModal()
+    {
+        currentPrinter = new PrinterDto { Status = "Enabled" };
+        isEdit = false;
+        showModal = true;
+    }
+
+    private void EditPrinter(PrinterDto printer)
+    {
+
+        currentPrinter = new PrinterDto 
+        { 
+            Id = printer.Id,
+            PrinterCode = printer.PrinterCode,
+            Brand = printer.Brand,
+            Model = printer.Model,
+            Location = printer.Location,
+            Description = printer.Description,
+            Status = printer.Status,
+            SupportsA3 = printer.SupportsA3,
+            SupportsColor = printer.SupportsColor
+        };
+        isEdit = true;
+        showModal = true;
+    }
+
+    private void CloseModal()
+    {
+        showModal = false;
+    }
+
+    private async Task SavePrinter()
+    {
+        try 
+        {
+            ApiResponse<PrinterDto> response;
+            if (isEdit)
+            {
+                response = await PrinterService.UpdatePrinterAsync(currentPrinter.Id, currentPrinter);
+            }
+            else
+            {
+                response = await PrinterService.AddPrinterAsync(currentPrinter);
+            }
+
+            if (response.Success)
+            {
+                showModal = false;
+                await LoadPrinters();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving printer: {ex.Message}");
+        }
+    }
+
+    private async Task ToggleStatus(PrinterDto printer)
+    {
+        try 
+        {
+            var newStatus = printer.Status == "Enabled" ? "Disabled" : "Enabled";
+            var result = await PrinterService.UpdatePrinterAsync(printer.Id, new PrinterDto 
+            { 
+                 Id = printer.Id,
+                 Status = newStatus,
+                 Brand = printer.Brand,
+                 Model = printer.Model,
+                 Location = printer.Location,
+                 Description = printer.Description,
+                 SupportsA3 = printer.SupportsA3,
+                 SupportsColor = printer.SupportsColor
+            });
+            
+            if (result.Success)
+            {
+                printer.Status = newStatus;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error toggling status: {ex.Message}");
+        }
+    }
+
+    private async Task DeletePrinter(PrinterDto printer)
+    {
+        if (await JS.InvokeAsync<bool>("confirm", $"Bạn có chắc muốn xóa máy in {printer.Brand} {printer.Model}?"))
+        {
+            try 
+            {
+                var response = await PrinterService.DeletePrinterAsync(printer.Id);
+                if (response.Success)
+                {
+                    await LoadPrinters();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error deleting printer: {ex.Message}");
+            }
+        }
+    }
+}

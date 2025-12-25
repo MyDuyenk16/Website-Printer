@@ -1,0 +1,137 @@
+@page "/register"
+@layout LoginLayout
+@using SSPS.Web.Models
+@using SSPS.Web.Services
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+
+<div class="min-h-screen flex items-center justify-center bg-gray-100">
+    <div class="max-w-md w-full space-y-4 p-8 bg-white rounded-xl shadow-lg z-10">
+        <div class="text-center">
+            <h2 class="mt-2 text-2xl font-extrabold text-gray-900">
+                SSPS - Đăng Ký
+            </h2>
+            <p class="mt-1 text-sm text-gray-600">
+                Tạo tài khoản mới cho sinh viên
+            </p>
+        </div>
+
+        @if (errorMsg != null)
+        {
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                <span class="block sm:inline">@errorMsg</span>
+            </div>
+        }
+
+        <div class="mt-4 space-y-4">
+            <EditForm Model="@registerRequest" OnValidSubmit="HandleRegister">
+                <DataAnnotationsValidator />
+
+                <div class="rounded-md shadow-sm -space-y-px">
+                    <div class="mb-3">
+                        <label for="student-id" class="block text-sm font-medium text-gray-700">Mã số sinh viên</label>
+                        <InputText id="student-id" @bind-Value="registerRequest.StudentId" class="mt-1 block w-full px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="VD: 2012345" />
+                    </div>
+                     <div class="mb-3">
+                        <label for="full-name" class="block text-sm font-medium text-gray-700">Họ và tên</label>
+                        <InputText id="full-name" @bind-Value="registerRequest.FullName" class="mt-1 block w-full px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Nguyễn Văn A" />
+                    </div>
+                     <div class="mb-3">
+                        <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                        <InputText id="email" @bind-Value="registerRequest.Email" class="mt-1 block w-full px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="email@hcmut.edu.vn" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="block text-sm font-medium text-gray-700">Mật khẩu</label>
+                        <InputText id="password" type="password" @bind-Value="registerRequest.Password" class="mt-1 block w-full px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirm-password" class="block text-sm font-medium text-gray-700">Xác nhận mật khẩu</label>
+                        <InputText id="confirm-password" type="password" @bind-Value="registerRequest.ConfirmPassword" class="mt-1 block w-full px-3 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" disabled="@isLoading"
+                            class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50">
+                        @if (isLoading)
+                        {
+                            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </span>
+                            <span>Đang xử lý...</span>
+                        }
+                        else
+                        {
+                            <span>Đăng ký</span>
+                        }
+                    </button>
+                </div>
+            </EditForm>
+            
+            <div class="text-center mt-4">
+                 <a href="login" class="text-sm font-medium text-blue-600 hover:text-blue-500">
+                    Đã có tài khoản? Đăng nhập ngay
+                 </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterRequest registerRequest = new();
+    private bool isLoading = false;
+    private string? errorMsg;
+
+    private async Task HandleRegister()
+    {
+        isLoading = true;
+        errorMsg = null;
+
+        if (string.IsNullOrWhiteSpace(registerRequest.StudentId) || 
+            string.IsNullOrWhiteSpace(registerRequest.Password) ||
+            string.IsNullOrWhiteSpace(registerRequest.ConfirmPassword))
+        {
+             errorMsg = "Vui lòng điền đầy đủ thông tin";
+             isLoading = false;
+             return;
+        }
+
+        if (registerRequest.Password != registerRequest.ConfirmPassword)
+        {
+            errorMsg = "Mật khẩu xác nhận không khớp";
+             isLoading = false;
+            return;
+        }
+
+        try
+        {
+            var result = await AuthService.RegisterAsync(registerRequest);
+
+            if (result.Success)
+            {
+
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                errorMsg = result.Message ?? "Đăng ký thất bại";
+                if (result.Errors != null && result.Errors.Any())
+                {
+                    errorMsg += ": " + string.Join(", ", result.Errors);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMsg = "Lỗi hệ thống: " + ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

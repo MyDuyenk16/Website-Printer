@@ -1,0 +1,457 @@
+@page "/"
+@inject IAuthService AuthService
+@inject IReportService ReportService
+
+<PageTitle>Trang chủ - SIU Smart Printing</PageTitle>
+
+<div class="animate-fade-in pb-12">
+    
+    
+    <div class="hero-section relative bg-gradient-to-br from-indigo-900 via-purple-800 to-rose-700 rounded-[2rem] p-8 md:p-14 mb-12 overflow-hidden shadow-2xl">
+        
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute top-0 right-0 -mt-20 -mr-20 w-96 h-96 bg-indigo-500 opacity-20 rounded-full blur-[100px] animate-pulse-slow"></div>
+            <div class="absolute bottom-0 left-0 -mb-20 -ml-20 w-80 h-80 bg-rose-600 opacity-20 rounded-full blur-[80px] animate-pulse-slow delay-1000"></div>
+        </div>
+        
+        <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-12">
+            <div class="flex-1 text-center lg:text-left">
+                <div class="inline-block px-4 py-1.5 bg-white/10 backdrop-blur-md rounded-full text-xs font-semibold text-indigo-100 mb-6 border border-white/10 uppercase tracking-widest shadow-lg">
+                    <span class="w-2 h-2 inline-block rounded-full bg-emerald-400 mr-2 animate-pulse"></span>
+                    Hệ thống in ấn thông minh
+                </div>
+                
+                <h1 class="text-4xl md:text-5xl lg:text-6xl font-black mb-6 tracking-tight leading-tight text-white">
+                    Xin chào, <br class="hidden lg:block" />
+                    <span class="bg-gradient-to-r from-rose-200 via-white to-indigo-200 bg-clip-text text-transparent">@userName</span> 
+                    <span class="inline-block animate-wave origin-bottom-right">👋</span>
+                </h1>
+                
+                <p class="text-indigo-100 text-lg md:text-xl font-light opacity-90 max-w-2xl mx-auto lg:mx-0 leading-relaxed mb-10">
+                    Trải nghiệm dịch vụ in ấn <span class="text-white font-medium border-b-2 border-rose-400/50">hiện đại</span>, <span class="text-white font-medium border-b-2 border-indigo-400/50">tốc độ</span> và <span class="text-white font-medium border-b-2 border-purple-400/50">tiện lợi</span> nhất dành cho sinh viên.
+                </p>
+                
+                <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                    <a href="/print" class="group relative px-8 py-4 bg-white text-indigo-900 font-bold rounded-2xl shadow-[0_10px_40px_-10px_rgba(255,255,255,0.3)] hover:shadow-[0_20px_40px_-12px_rgba(255,255,255,0.4)] transition-all transform hover:-translate-y-1 overflow-hidden flex items-center justify-center gap-3">
+                        <span class="relative z-10 flex items-center gap-2 text-lg">
+                            <span class="text-2xl group-hover:rotate-12 transition-transform duration-300">🖨️</span> In Tài Liệu Ngay
+                        </span>
+                        <div class="absolute inset-0 bg-gradient-to-r from-indigo-50 via-white to-rose-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    </a>
+                    <a href="/purchase" class="group relative px-8 py-4 bg-white/10 backdrop-blur-md border border-white/20 text-white font-semibold rounded-2xl transition-all hover:bg-white/20 hover:border-white/40 flex items-center justify-center gap-2">
+                        <span class="flex items-center gap-2">
+                            <span class="bg-rose-500/20 p-1 rounded-lg group-hover:bg-rose-500/30 transition-colors">💰</span> Nạp Thêm Trang
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            
+            <div class="relative group w-full max-w-md lg:w-auto">
+                <div class="absolute -inset-1 bg-gradient-to-r from-rose-500 to-indigo-500 rounded-[2rem] blur opacity-30 group-hover:opacity-60 transition duration-1000 group-hover:duration-200 animate-pulse-slow"></div>
+                <div class="relative bg-white/10 backdrop-blur-xl border border-white/20 p-8 rounded-[2rem] shadow-2xl transform transition-transform group-hover:scale-[1.02]">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-rose-500/10 rounded-bl-[4rem] rounded-tr-[2rem] pointer-events-none"></div>
+                    
+                    <div class="flex justify-between items-start mb-8 relative z-10">
+                        <div>
+                            <p class="text-indigo-200 text-xs font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                Số dư hiện tại
+                            </p>
+                            <div class="flex items-baseline gap-1.5">
+                                <span class="text-6xl font-black text-white tracking-tighter drop-shadow-lg animate-number">@pageBalance</span>
+                                <span class="text-lg text-rose-200 font-bold">A4</span>
+                            </div>
+                        </div>
+                        <div class="w-14 h-14 bg-gradient-to-br from-white/20 to-transparent rounded-2xl flex items-center justify-center border border-white/10 shadow-inner group-hover:rotate-6 transition-transform duration-300">
+                            <span class="text-3xl">💳</span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 relative z-10">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-indigo-200 font-medium">Trạng thái</span>
+                            <span class="flex items-center gap-1.5 text-emerald-300 font-bold bg-emerald-500/20 px-3 py-1 rounded-full border border-emerald-500/20 shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Hoạt động
+                            </span>
+                        </div>
+                        <div class="relative pt-2">
+                            <div class="flex justify-between text-xs text-indigo-300 mb-1">
+                                <span>Hạn mức</span>
+                                <span>Tiêu chuẩn</span>
+                            </div>
+                            <div class="h-1.5 w-full bg-indigo-900/40 rounded-full overflow-hidden backdrop-blur-sm">
+                                <div class="h-full bg-gradient-to-r from-rose-400 via-purple-400 to-indigo-400 w-3/4 rounded-full animate-pulse"></div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-indigo-300/80 text-right mt-1 font-mono">Cập nhật: @DateTime.Now.ToString("HH:mm")</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="flex flex-col items-center justify-center py-32">
+            <div class="relative">
+                <div class="w-16 h-16 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div>
+                <div class="w-16 h-16 border-4 border-purple-100 border-t-purple-600 rounded-full animate-spin absolute top-0 left-0" style="animation-delay: -0.3s; animation-duration: 1.2s;"></div>
+            </div>
+            <p class="text-gray-600 font-semibold mt-6 animate-pulse">Đang tải dữ liệu của bạn...</p>
+        </div>
+    }
+    else
+    {
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            
+            <div class="stat-card group bg-white p-1 rounded-[2rem] shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2 relative overflow-hidden ring-1 ring-gray-100">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-50 rounded-bl-[4rem] transition-colors group-hover:bg-rose-50"></div>
+                
+                <div class="bg-gradient-to-br from-white to-gray-50 rounded-[1.8rem] p-7 h-full relative z-10 transition-colors group-hover:from-white group-hover:to-white">
+                    <div class="flex items-start justify-between mb-6">
+                        <div class="p-4 bg-indigo-50 text-indigo-600 rounded-2xl group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300 shadow-sm group-hover:shadow-indigo-200">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Tuần này</div>
+                            <div class="text-xs font-bold text-emerald-500 bg-emerald-50 px-2 py-1 rounded-lg">+12% ↗</div>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wider mb-2 group-hover:text-indigo-600 transition-colors">Tổng lượt in</h3>
+                    <p class="text-4xl font-black text-gray-900 tracking-tight group-hover:text-indigo-700 transition-colors">@totalPrintJobs</p>
+                    
+                    <div class="w-full bg-gray-100 h-1.5 rounded-full mt-6 overflow-hidden">
+                        <div class="bg-indigo-500 h-full rounded-full w-2/3 group-hover:w-3/4 transition-all duration-1000"></div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="stat-card group bg-white p-1 rounded-[2rem] shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2 relative overflow-hidden ring-1 ring-gray-100">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-rose-50 rounded-bl-[4rem] transition-colors group-hover:bg-purple-50"></div>
+                
+                <div class="bg-gradient-to-br from-white to-gray-50 rounded-[1.8rem] p-7 h-full relative z-10">
+                    <div class="flex items-start justify-between mb-6">
+                        <div class="p-4 bg-rose-50 text-rose-600 rounded-2xl group-hover:bg-rose-600 group-hover:text-white transition-all duration-300 shadow-sm group-hover:shadow-rose-200">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        </div>
+                        <div class="px-3 py-1 bg-rose-100 text-rose-600 rounded-full text-xs font-bold">
+                            Hot
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wider mb-2 group-hover:text-rose-600 transition-colors">Tổng trang in</h3>
+                    <p class="text-4xl font-black text-gray-900 tracking-tight group-hover:text-rose-600 transition-colors">@totalPagesPrinted</p>
+                    
+                    <div class="w-full bg-gray-100 h-1.5 rounded-full mt-6 overflow-hidden">
+                        <div class="bg-rose-500 h-full rounded-full w-3/4 group-hover:w-4/5 transition-all duration-1000"></div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="stat-card group bg-gradient-to-br from-gray-900 to-gray-800 p-1 rounded-[2rem] shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-2 relative overflow-hidden">
+                <div class="absolute inset-0 bg-white opacity-5 mix-blend-overlay"></div>
+                <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-gradient-to-br from-indigo-500 to-rose-500 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity"></div>
+                
+                <div class="bg-gray-900/50 backdrop-blur-sm rounded-[1.8rem] p-7 h-full relative z-10 border border-white/10">
+                    <div class="flex items-start justify-between mb-6">
+                        <div class="p-4 bg-white/10 text-white rounded-2xl group-hover:bg-white group-hover:text-indigo-600 transition-all duration-300 backdrop-blur-md border border-white/10">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <span class="flex h-3 w-3">
+                            <span class="animate-ping absolute inline-flex h-3 w-3 rounded-full bg-rose-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+                        </span>
+                    </div>
+                    
+                    <h3 class="text-gray-400 text-sm font-bold uppercase tracking-wider mb-2">Gần nhất</h3>
+                    <p class="text-xl font-bold text-white truncate leading-tight group-hover:text-indigo-200 transition-colors">
+                        @(recentJobs.Any() ? recentJobs.First().FileName : "Chưa có hoạt động")
+                    </p>
+                    <div class="mt-4 flex items-center gap-2 text-gray-400 text-sm">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path></svg>
+                        <span>@(recentJobs.Any() ? recentJobs.First().CreatedAt.ToString("dd/MM/yyyy") : "N/A")</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+        @if (recentJobs.Any())
+        {
+            <div class="bg-white rounded-[2rem] shadow-xl border border-gray-100 overflow-hidden relative">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-rose-500"></div>
+                
+                <div class="p-8 border-b border-gray-100 flex justify-between items-center bg-gray-50/30">
+                    <div>
+                        <h2 class="text-2xl font-black text-gray-800 mb-1 flex items-center gap-2">
+                            Lịch sử in ấn
+                            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 text-xs font-bold">Mới nhất</span>
+                        </h2>
+                        <p class="text-sm text-gray-500 font-medium">@recentJobs.Count hoạt động được ghi nhận</p>
+                    </div>
+                    <a href="/history" class="group px-6 py-3 bg-white text-indigo-600 font-bold rounded-xl border-2 border-indigo-50 hover:border-indigo-200 hover:bg-indigo-50 transition-all flex items-center gap-2">
+                        <span>Xem tất cả</span>
+                        <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </a>
+                </div>
+                
+                <div class="divide-y divide-gray-50">
+                    @foreach (var job in recentJobs.Take(5))
+                    {
+                        <div class="p-6 hover:bg-gray-50/80 transition-all group cursor-pointer relative overflow-hidden">
+                            <div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-transparent via-indigo-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            
+                            <div class="flex items-center justify-between relative z-10">
+                                <div class="flex items-center gap-6 flex-1">
+                                    <div class="relative">
+                                        <div class="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center group-hover:bg-indigo-100 group-hover:scale-110 transition-all duration-300 shadow-sm">
+                                            <span class="text-2xl drop-shadow-sm">📄</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="font-bold text-gray-900 text-lg truncate mb-1 group-hover:text-indigo-700 transition-colors">@job.FileName</p>
+                                        <div class="flex items-center gap-4 text-sm text-gray-500 font-medium">
+                                            <span class="flex items-center gap-1.5 bg-gray-100 px-2 py-0.5 rounded-md">
+                                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd"></path></svg>
+                                                @job.PrinterName
+                                            </span>
+                                            <span class="flex items-center gap-1.5">
+                                                <svg class="w-3.5 h-3.5 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"></path></svg>
+                                                @job.PagesConsumed trang
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-6">
+                                    <div class="text-right hidden sm:block">
+                                        <p class="text-sm font-bold text-gray-800">@job.CreatedAt.ToString("HH:mm")</p>
+                                        <p class="text-xs font-semibold text-gray-400">@job.CreatedAt.ToString("dd/MM/yyyy")</p>
+                                    </div>
+                                    <span class="status-badge shadow-sm @GetStatusBadgeClass(job.Status)">
+                                        @GetStatusText(job.Status)
+                                    </span>
+                                    <div class="text-gray-300 group-hover:text-indigo-500 transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                
+                @if(recentJobs.Count() > 5) {
+                    <div class="p-4 bg-gray-50 text-center border-t border-gray-100">
+                        <a href="/history" class="text-sm font-bold text-indigo-600 hover:text-indigo-800 transition-colors">Xem toàn bộ lịch sử (@recentJobs.Count)</a>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="bg-gradient-to-br from-white to-gray-50 rounded-[2rem] p-16 text-center border-2 border-dashed border-gray-200 shadow-sm relative overflow-hidden group">
+                <div class="absolute inset-0 bg-grid-pattern opacity-[0.03]"></div>
+                <div class="relative z-10">
+                    <div class="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform duration-500">
+                        <span class="text-5xl">📭</span>
+                    </div>
+                    <h3 class="text-2xl font-black text-gray-800 mb-2">Chưa có hoạt động nào</h3>
+                    <p class="text-gray-500 mb-8 font-medium max-w-md mx-auto">Tài khoản của bạn chưa có lịch sử in ấn. Hãy bắt đầu trải nghiệm dịch vụ ngay hôm nay!</p>
+                    <a href="/print" class="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-indigo-600 to-rose-600 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-indigo-500/30 transition-all transform hover:-translate-y-1">
+                        <span>Bắt đầu in ngay</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </a>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<style>
+    .animate-fade-in {
+        animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    
+    @@keyframes fadeIn {
+        from { 
+            opacity: 0; 
+            transform: translateY(30px); 
+        }
+        to { 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+    }
+
+    @@keyframes wave {
+        0%, 100% { transform: rotate(0deg); }
+        25% { transform: rotate(20deg); }
+        75% { transform: rotate(-20deg); }
+    }
+
+    .animate-wave {
+        display: inline-block;
+        animation: wave 2s ease-in-out infinite;
+    }
+
+    @@keyframes float {
+        0%, 100% { transform: translate(0, 0); }
+        50% { transform: translate(20px, -20px); }
+    }
+
+    @@keyframes float-delayed {
+        0%, 100% { transform: translate(0, 0); }
+        50% { transform: translate(-20px, 20px); }
+    }
+
+    .animate-float {
+        animation: float 8s ease-in-out infinite;
+    }
+
+    .animate-float-delayed {
+        animation: float-delayed 10s ease-in-out infinite;
+    }
+
+    .animate-pulse-slow {
+        animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 0.75rem;
+        font-weight: 700;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    .badge-success {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-info {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .badge-warning {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-error {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: white;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .stat-card {
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-8px) scale(1.02);
+    }
+
+    .balance-card {
+        transition: all 0.3s ease;
+    }
+
+    .balance-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    @@keyframes number {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .animate-number {
+        animation: number 0.6s ease-out;
+    }
+</style>
+
+@code {
+    private bool isLoading = true;
+    private string userName = string.Empty;
+    private int pageBalance = 0;
+    private int totalPrintJobs = 0;
+    private int totalPagesPrinted = 0;
+    private Dictionary<string, int> pagesByPaperSize = new();
+    private List<PrintJobDto> recentJobs = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        isLoading = true;
+
+        try
+        {
+            var userResponse = await AuthService.GetCurrentUserAsync();
+            if (userResponse.Success && userResponse.Data != null)
+            {
+                userName = userResponse.Data.FullName;
+                pageBalance = userResponse.Data.PageBalance;
+            }
+
+            var reportResponse = await ReportService.GetStudentUsageSummaryAsync();
+            if (reportResponse.Success && reportResponse.Data != null)
+            {
+                totalPrintJobs = reportResponse.Data.TotalPrintJobs;
+                totalPagesPrinted = reportResponse.Data.TotalPagesPrinted;
+                recentJobs = reportResponse.Data.RecentJobs;
+                pagesByPaperSize = reportResponse.Data.PagesByPaperSize;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading data: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetStatusBadgeClass(string status) => status switch
+    {
+        "Completed" => "badge-success",
+        "Printing" => "badge-info",
+        "Pending" => "badge-warning",
+        "Failed" or "Cancelled" => "badge-error",
+        _ => "badge-info"
+    };
+
+    private string GetStatusText(string status) => status switch
+    {
+        "Completed" => "Hoàn thành",
+        "Printing" => "Đang in",
+        "Pending" => "Chờ xử lý",
+        "Failed" => "Thất bại",
+        "Cancelled" => "Đã hủy",
+        _ => status
+    };
+}

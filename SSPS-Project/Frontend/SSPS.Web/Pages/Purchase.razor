@@ -1,0 +1,215 @@
+@page "/purchase"
+@using SSPS.Web.Models
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IAuthService AuthService
+
+<div class="container mx-auto p-4 max-w-2xl">
+    <h1 class="text-3xl font-bold mb-6 text-blue-800">Mua Thêm Trang In</h1>
+
+    <div class="bg-white shadow-lg rounded-xl overflow-hidden border border-gray-100">
+        <div class="p-6 bg-gradient-to-r from-blue-600 to-indigo-700 text-white text-center">
+            <h2 class="text-2xl font-bold mb-1">Gói Cước Mua Thêm</h2>
+            <p class="opacity-90">Thanh toán tiện lợi qua SIUPay</p>
+        </div>
+
+        <div class="p-8">
+            @if (!showBankDetails)
+            {
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    
+                    <div @onclick="@(() => SelectPackage(10))" 
+                         class="cursor-pointer border-2 rounded-lg p-4 text-center hover:border-blue-500 hover:bg-blue-50 transition @(selectedPages == 10 ? "border-blue-600 bg-blue-50 ring-2 ring-blue-200" : "border-gray-200")">
+                        <div class="text-2xl font-bold text-gray-800">10</div>
+                        <div class="text-sm text-gray-500 uppercase tracking-wide">Trang</div>
+                        <div class="mt-2 text-blue-600 font-semibold">5.000đ</div>
+                    </div>
+
+                    
+                    <div @onclick="@(() => SelectPackage(50))" 
+                         class="cursor-pointer border-2 rounded-lg p-4 text-center hover:border-blue-500 hover:bg-blue-50 transition transform scale-105 @(selectedPages == 50 ? "border-blue-600 bg-blue-50 ring-2 ring-blue-200" : "border-gray-200")">
+                        <div class="absolute top-0 right-0 bg-yellow-400 text-xs font-bold px-2 py-1 rounded-bl-lg text-yellow-900">Phổ biến</div>
+                        <div class="text-3xl font-bold text-gray-800">50</div>
+                        <div class="text-sm text-gray-500 uppercase tracking-wide">Trang</div>
+                        <div class="mt-2 text-blue-600 font-semibold">25.000đ</div>
+                    </div>
+
+                    
+                    <div @onclick="@(() => SelectPackage(100))" 
+                         class="cursor-pointer border-2 rounded-lg p-4 text-center hover:border-blue-500 hover:bg-blue-50 transition @(selectedPages == 100 ? "border-blue-600 bg-blue-50 ring-2 ring-blue-200" : "border-gray-200")">
+                        <div class="text-2xl font-bold text-gray-800">100</div>
+                        <div class="text-sm text-gray-500 uppercase tracking-wide">Trang</div>
+                        <div class="mt-2 text-blue-600 font-semibold">50.000đ</div>
+                    </div>
+                </div>
+
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Hoặc nhập số lượng tùy ý</label>
+                    <div class="flex rounded-md shadow-sm">
+                        <input type="number" @bind="customPages" @bind:event="oninput" min="1" max="1000" 
+                               class="flex-1 block w-full rounded-none rounded-l-md border-gray-300 focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3 border" 
+                               placeholder="Nhập số trang..." />
+                        <span class="inline-flex items-center px-4 py-2 rounded-r-md border border-l-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                            x 500đ
+                        </span>
+                    </div>
+                </div>
+
+                
+                <div class="flex justify-between items-center py-4 border-t border-gray-100 mb-6">
+                    <span class="text-lg font-medium text-gray-700">Tổng thanh toán:</span>
+                    <span class="text-2xl font-bold text-blue-800">@string.Format("{0:N0}đ", CalculateTotal())</span>
+                </div>
+
+                <button @onclick="() => showBankDetails = true" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-4 rounded-lg shadow-md transition duration-200 flex justify-center items-center">
+                    <span>Tiếp tục thanh toán</span>
+                </button>
+            }
+            else
+            {
+                <div class="bg-blue-50 p-6 rounded-lg mb-6 border border-blue-100">
+                    <h3 class="text-lg font-bold text-blue-800 mb-4 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path></svg>
+                        Thông tin chuyển khoản Admin
+                    </h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">Ngân hàng:</span>
+                            <span class="font-bold text-gray-800">Vietcombank</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">Số tài khoản:</span>
+                            <span class="font-bold text-blue-700 text-lg">1234 5678 90</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">Chủ tài khoản:</span>
+                            <span class="font-bold text-gray-800 text-uppercase">NGUYEN VAN ADMIN</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-500">Số tiền:</span>
+                            <span class="font-bold text-red-600 text-lg">@string.Format("{0:N0}đ", CalculateTotal())</span>
+                        </div>
+                        <div class="pt-3 border-t border-blue-200">
+                            <span class="text-gray-500 block mb-1">Nội dung chuyển khoản:</span>
+                            <div class="bg-white p-3 rounded border border-blue-300 font-mono text-center text-lg font-bold select-all">
+                                SSPS @studentId @GetPageCount()
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-xs text-gray-500 mb-6 italic">
+                    * Lưu ý: Sau khi chuyển khoản, bạn cần nhấn nút xác nhận bên dưới. Admin sẽ duyệt giao dịch của bạn trong vòng 24h.
+                </div>
+
+                <div class="flex gap-4">
+                    <button @onclick="() => showBankDetails = false" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-4 rounded-lg transition">
+                        Quay lại
+                    </button>
+                    <button @onclick="ProcessPurchase" disabled="@isProcessing" 
+                            style="background-color: #22c55e !important; color: white !important;"
+                            class="flex-[2] bg-green-500 hover:bg-green-600 text-white font-extrabold py-5 px-6 rounded-2xl shadow-xl transform hover:scale-[1.02] transition-all duration-200 disabled:opacity-50 flex justify-center items-center text-xl">
+                        @if (isProcessing)
+                        {
+                            <svg class="animate-spin -ml-1 mr-3 h-7 w-7 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        }
+                        else
+                        {
+                            <svg class="w-7 h-7 mr-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                        }
+                        <span>TÔI ĐÃ CHUYỂN KHOẢN</span>
+                    </button>
+                </div>
+            }
+
+            @if (message != null)
+            {
+                <div class="mt-6 p-4 rounded-md @(isSuccess ? "bg-green-100 text-green-700 border border-green-200" : "bg-red-100 text-red-700 border border-red-200")">
+                    <div class="flex items-center">
+                        @if (isSuccess)
+                        {
+                            <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        }
+                        <span>@message</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    
+    <div class="mt-6 text-center">
+        <a href="/" class="text-sm text-blue-600 hover:underline">Quay lại trang chủ</a>
+    </div>
+</div>
+
+@code {
+    private int selectedPages = 50;
+    private int customPages;
+    private bool isProcessing = false;
+    private string? message;
+    private bool isSuccess;
+    private bool showBankDetails = false;
+    private string studentId = "STUDENT";
+
+    private int GetPageCount() => customPages > 0 ? customPages : selectedPages;
+    private decimal CalculateTotal() => GetPageCount() * 500; // 500 VND per page
+
+    protected override async Task OnInitializedAsync()
+    {
+        var userResponse = await AuthService.GetCurrentUserAsync();
+        if (userResponse.Success && userResponse.Data != null)
+        {
+            studentId = userResponse.Data.StudentId;
+        }
+    }
+
+    private void SelectPackage(int pages)
+    {
+        selectedPages = pages;
+        customPages = 0; // Reset custom input
+    }
+
+    private async Task ProcessPurchase()
+    {
+        isProcessing = true;
+        message = null;
+
+        try
+        {
+            var request = new PagePurchaseRequest
+            {
+                PageCount = GetPageCount(),
+                PaymentMethod = "BankTransfer"
+            };
+
+            var response = await Http.PostAsJsonAsync("api/student/pages/purchase", request);
+            var result = await response.Content.ReadFromJsonAsync<ApiResponse<PagePurchaseDto>>();
+
+            if (result != null && result.Success)
+            {
+                isSuccess = true;
+                message = "Yêu cầu đã được gửi! Vui lòng đợi Admin duyệt để cộng trang vào tài khoản.";
+
+                await Task.Delay(3000);
+                Navigation.NavigateTo("/history"); // Navigate to history or home
+            }
+            else
+            {
+                isSuccess = false;
+                message = result?.Message ?? "Giao dịch thất bại. Vui lòng thử lại.";
+            }
+        }
+        catch (Exception ex)
+        {
+            isSuccess = false;
+            message = "Lỗi kết nối: " + ex.Message;
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

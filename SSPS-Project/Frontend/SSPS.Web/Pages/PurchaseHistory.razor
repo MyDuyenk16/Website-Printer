@@ -1,0 +1,144 @@
+@page "/purchase/history"
+@using SSPS.Web.Models
+@using SSPS.Web.Services
+@inject IPageService PageService
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Student")]
+
+<div class="container mx-auto p-4 max-w-4xl">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-blue-800">Lịch Sử Nạp Tiền</h1>
+        <button @onclick="() => LoadTransactions(1)" class="bg-blue-100 text-blue-700 px-4 py-2 rounded-md hover:bg-blue-200 transition flex items-center text-sm font-medium">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            Làm mới
+        </button>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="bg-white rounded-xl shadow-md p-12 text-center border border-gray-100">
+            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto"></div>
+            <p class="mt-4 text-gray-500">Đang tải lịch sử giao dịch...</p>
+        </div>
+    }
+    else if (transactions == null || !transactions.Items.Any())
+    {
+        <div class="bg-white rounded-xl shadow-md p-12 text-center text-gray-500 border border-gray-100">
+            <div class="mb-4 bg-gray-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto text-gray-300">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            </div>
+            <p class="text-lg font-medium text-gray-600 mb-1">Chưa có giao dịch nào</p>
+            <p class="text-gray-400 text-sm">Khi bạn nạp thêm trang, lịch sử sẽ xuất hiện tại đây.</p>
+            <a href="/purchase" class="mt-6 inline-block bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition">Mua trang ngay</a>
+        </div>
+    }
+    else
+    {
+        <div class="bg-white shadow-lg rounded-xl overflow-hidden border border-gray-100">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-600">
+                    <thead class="bg-gray-50 text-gray-700 uppercase font-bold border-b text-xs tracking-wider">
+                        <tr>
+                            <th class="px-6 py-4">Ngày giờ</th>
+                            <th class="px-6 py-4">Số lượng</th>
+                            <th class="px-6 py-4">Số tiền</th>
+                            <th class="px-6 py-4">Phương thức</th>
+                            <th class="px-6 py-4">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach (var p in transactions.Items)
+                        {
+                            <tr class="hover:bg-blue-50/30 transition-colors">
+                                <td class="px-6 py-4 text-gray-500">@p.PurchasedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="px-6 py-4 font-bold text-blue-700">@p.PageCount trang</td>
+                                <td class="px-6 py-4 font-bold text-gray-900">@string.Format("{0:N0}đ", p.TotalPrice)</td>
+                                <td class="px-6 py-4">@p.PaymentMethod</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold shadow-sm
+                                        @(p.Status == "Completed" ? "bg-green-100 text-green-700 border border-green-200" : 
+                                          p.Status == "Pending" ? "bg-yellow-100 text-yellow-700 border border-yellow-200" : 
+                                          "bg-red-100 text-red-700 border border-red-200")">
+                                        @if (p.Status == "Pending")
+                                        {
+                                            <span class="flex items-center gap-1">
+                                                <span class="w-1.5 h-1.5 bg-yellow-500 rounded-full animate-pulse"></span>
+                                                Chờ duyệt
+                                            </span>
+                                        }
+                                        else if (p.Status == "Completed")
+                                        {
+                                            <span>Thành công</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Thất bại</span>
+                                        }
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            
+            <div class="p-6 border-t flex justify-between items-center bg-gray-50/50">
+                <span class="text-sm text-gray-500 font-medium">Trang <span class="text-blue-600">@transactions.Page</span> / @transactions.TotalPages</span>
+                <div class="flex gap-2">
+                    <button @onclick="() => LoadTransactions(transactions.Page - 1)" 
+                            disabled="@(!transactions.HasPreviousPage)" 
+                            class="px-4 py-2 border border-gray-200 rounded-lg bg-white hover:bg-gray-50 disabled:opacity-50 transition shadow-sm text-sm font-bold">
+                        Trước
+                    </button>
+                    <button @onclick="() => LoadTransactions(transactions.Page + 1)" 
+                            disabled="@(!transactions.HasNextPage)" 
+                            class="px-4 py-2 border border-gray-200 rounded-lg bg-white hover:bg-gray-50 disabled:opacity-50 transition shadow-sm text-sm font-bold">
+                        Sau
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-8 bg-blue-50 border border-blue-100 rounded-xl p-5 flex items-start">
+            <div class="bg-blue-600 rounded-full p-1 mr-3 mt-0.5 shadow-sm">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <div class="text-sm text-blue-800">
+                <p class="font-bold mb-1">Giao dịch "Chờ duyệt" là gì?</p>
+                <p class="opacity-80">Đây là các yêu cầu nạp tiền đang đợi Admin xác nhận chuyển khoản. Thông thường tiền sẽ vào tài khoản trong vòng 24h làm việc. Nếu quá lâu chưa thấy duyệt, vui lòng liên hệ bộ phận hỗ trợ.</p>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private PagedResult<PagePurchaseDto>? transactions;
+    private bool isLoading = true;
+    private int pageSize = 10;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTransactions(1);
+    }
+
+    private async Task LoadTransactions(int page)
+    {
+        isLoading = true;
+        try
+        {
+            var response = await PageService.GetPurchaseHistoryAsync(page, pageSize);
+            if (response.Success)
+            {
+                transactions = response.Data;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading transactions: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

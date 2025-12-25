@@ -1,0 +1,178 @@
+@page "/spso/logs"
+@using SSPS.Web.Models
+@using SSPS.Web.Services
+@inject IReportService ReportService
+@inject IPrinterManagementService PrinterService
+
+<div class="container mx-auto p-4">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800">Nhật ký in ấn (Print Jobs)</h1>
+
+    
+    <div class="bg-white p-4 rounded-lg shadow mb-6 flex flex-wrap gap-4 items-end">
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Từ ngày</label>
+            <input type="date" @bind="fromDate" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Đến ngày</label>
+            <input type="date" @bind="toDate" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+        </div>
+        <div>
+             <label class="block text-sm font-medium text-gray-700">Máy in</label>
+             <select @bind="selectedPrinterId" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
+                 <option value="">Tất cả máy in</option>
+                 @foreach (var printer in printers)
+                 {
+                     <option value="@printer.Id">@printer.Brand @printer.Model - @printer.Location</option>
+                 }
+             </select>
+        </div>
+        <div>
+             <label class="block text-sm font-medium text-gray-700">Tìm theo MSSV</label>
+             <input type="text" @bind="studentId" placeholder="Nhập MSSV..." class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+        </div>
+        <div>
+            <button @onclick="() => LoadLogs(1)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                Lọc dữ liệu
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-8">Đang tải dữ liệu...</div>
+    }
+    else
+    {
+        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Thời gian</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tên file</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Máy in</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Khổ giấy</th>
+                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Số trang</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    @foreach (var job in printJobs.Items)
+                    {
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @job.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                @job.FileName
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @job.PrinterName
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @job.PaperSize
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                @job.PagesConsumed
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                    @(job.Status == "Completed" ? "bg-green-100 text-green-800" : 
+                                      job.Status == "Printing" ? "bg-blue-100 text-blue-800" : "bg-gray-100 text-gray-800")">
+                                    @job.Status
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            
+            
+            <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-gray-700">
+                            Hiển thị <span class="font-medium">@((printJobs.Page - 1) * printJobs.PageSize + 1)</span> đến <span class="font-medium">@Math.Min(printJobs.Page * printJobs.PageSize, printJobs.TotalCount)</span> trong số <span class="font-medium">@printJobs.TotalCount</span> kết quả
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                            <button @onclick="PrevPage" disabled="@(!printJobs.HasPreviousPage)" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50">
+                                Trước
+                            </button>
+                            <button @onclick="NextPage" disabled="@(!printJobs.HasNextPage)" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50">
+                                Sau
+                            </button>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private PagedResult<PrintJobDto> printJobs = new();
+    private List<PrinterDto> printers = new();
+    
+    private bool isLoading = true;
+    private DateTime? fromDate;
+    private DateTime? toDate;
+    private Guid? selectedPrinterId;
+    private string? studentId;
+    
+    private const int pageSize = 20;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPrinters();
+        await LoadLogs();
+    }
+    
+    private async Task LoadPrinters()
+    {
+        var response = await PrinterService.GetAllPrintersAsync();
+        if (response.Success && response.Data != null)
+        {
+            printers = response.Data;
+        }
+    }
+
+    private async Task LoadLogs(int page = 1)
+    {
+        isLoading = true;
+        try
+        {
+            var response = await ReportService.GetGlobalPrintLogsAsync(fromDate, toDate, selectedPrinterId, studentId, page, pageSize);
+            
+            if (response != null && response.Success && response.Data != null)
+            {
+                printJobs = response.Data;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading logs: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task PrevPage()
+    {
+        if (printJobs.HasPreviousPage)
+        {
+            await LoadLogs(printJobs.Page - 1);
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (printJobs.HasNextPage)
+        {
+            await LoadLogs(printJobs.Page + 1);
+        }
+    }
+}

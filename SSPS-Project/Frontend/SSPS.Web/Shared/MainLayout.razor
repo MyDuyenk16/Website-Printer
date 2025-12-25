@@ -1,0 +1,114 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject IAuthService AuthService
+@implements IDisposable
+
+<div class="app-container">
+    
+    <header class="navbar">
+        <div class="container">
+            <div class="navbar-content">
+                <div class="navbar-brand">
+                    <a href="/" class="logo">
+                        <span class="logo-icon">🖨️</span>
+                        <span class="logo-text">SIU PRINT</span>
+                    </a>
+                </div>
+                
+                <nav class="navbar-menu flex gap-2 items-center">
+                    @if (isAuthenticated)
+                    {
+                        @if (userRole == "Student")
+                        {
+                            <NavLink href="/" Match="NavLinkMatch.All" class="nav-link">Trang chủ</NavLink>
+                            <NavLink href="/print" class="nav-link">In tài liệu</NavLink>
+                            <NavLink href="/history" class="nav-link">Lịch sử in</NavLink>
+                            <NavLink href="/purchase" class="nav-link">Mua trang</NavLink>
+                            <NavLink href="/purchase/history" class="nav-link">Lịch sử nạp tiền</NavLink>
+                        }
+                        else if (userRole == "SPSO")
+                        {
+                            <NavLink href="/spso" Match="NavLinkMatch.All" class="nav-link">Dashboard</NavLink>
+                            <NavLink href="/spso/printers" class="nav-link">Máy in</NavLink>
+                            <NavLink href="/spso/config" class="nav-link">Cấu hình</NavLink>
+                            <NavLink href="/spso/transactions" class="nav-link">Giao dịch</NavLink>
+                            <NavLink href="/spso/logs" class="nav-link">Logs</NavLink>
+                        }
+                        
+                        <div class="nav-user">
+                            <span class="user-balance" title="Số dư trang in">💳 @pageBalance</span>
+                            <button class="btn btn-secondary btn-sm" @onclick="HandleLogout">
+                                Đăng xuất
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="flex gap-2">
+                            <NavLink href="/login" class="btn btn-secondary">Đăng nhập</NavLink>
+                            <NavLink href="/register" class="btn btn-primary">Đăng ký</NavLink>
+                        </div>
+                    }
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    
+    <main class="container py-8">
+        @Body
+    </main>
+
+    
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 SIU - Saigon International University Smart Printing. All rights reserved.</p>
+        </div>
+    </footer>
+</div>
+
+<BlazoredToasts Position="Blazored.Toast.Configuration.ToastPosition.BottomRight" Timeout="5" />
+
+@code {
+    private bool isAuthenticated = false;
+    private string userRole = string.Empty;
+    private int pageBalance = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthService.OnUserChanged += HandleUserChanged;
+        await RefreshUserStatus();
+    }
+
+    private async Task RefreshUserStatus()
+    {
+        isAuthenticated = await AuthService.IsAuthenticatedAsync();
+        
+        if (isAuthenticated)
+        {
+            var userResponse = await AuthService.GetCurrentUserAsync();
+            if (userResponse.Success && userResponse.Data != null)
+            {
+                userRole = userResponse.Data.Role;
+                pageBalance = userResponse.Data.PageBalance;
+            }
+        }
+        StateHasChanged();
+    }
+
+    private void HandleUserChanged()
+    {
+        InvokeAsync(async () => await RefreshUserStatus());
+    }
+
+    public void Dispose()
+    {
+        AuthService.OnUserChanged -= HandleUserChanged;
+    }
+
+    private async Task HandleLogout()
+    {
+        await AuthService.LogoutAsync();
+        Navigation.NavigateTo("/login", true);
+    }
+}
